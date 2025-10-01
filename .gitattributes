@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+# Treat known binaries properly
+*.jar binary
+*.apk binary
+*.dex binary
+*.so binary
+*.a binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary

@@ -1,0 +1,53 @@
+# General
+.DS_Store
+*.log
+logs/
+logs.txt
+.env
+
+# IDEs and editors
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Gradle/Android
+.gradle/
+**/build/
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+local.properties
+
+# Keystores
+*.keystore
+*.jks
+
+# Android packages and artifacts (ignore binary artifacts)
+*.apk
+*.ap_
+*.aar
+
+# Java/Android build outputs
+*.jar
+*.dex
+*.class
+*.so
+*.o
+*.a
+*.sha256
+
+# Local build/output folders
+dist/
+# All out/ artifacts are generated
+out/**/smali/**
+out/**/*.dex
+out/services.patched.jar
+out_vdex/
+vdex/
+services.jar.orig
+out_orig/
+
+# Node/npm (if used later)
+node_modules/

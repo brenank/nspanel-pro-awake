@@ -1,0 +1,3 @@
+rootProject.name = "BacklightOffHelper"
+include ':app'
+

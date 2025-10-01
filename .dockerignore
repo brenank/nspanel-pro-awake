@@ -1,0 +1,16 @@
+# Exclude VCS, local build outputs, and large artifacts from build context
+.git
+.github
+.DS_Store
+node_modules
+logs.txt
+
+dist/
+out/
+out_vdex/
+vdex/
+services.jar
+services.jar.orig
+
+# Android/Gradle outputs anywhere
+**/build/
