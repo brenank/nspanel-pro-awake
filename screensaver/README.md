@@ -1,7 +1,7 @@
-Backlight Off Helper (Screensaver)
+Fully Display Sync Service
 
 Overview
-- Minimal Android app that turns the panel backlight fully off with root when launched, and restores it when closed. Use it as the Screensaver action in Fully Kiosk (Start Other App) to keep the device awake while the display is truly off.
+- Foreground service that keeps the NSPanel Pro display in sync with Fully Kiosk Browser’s internal screensaver while the device stays awake. It polls Fully’s REST API and mirrors the state to a sysfs node that your patched framework already watches.
 
 Quick Build (recommended, Docker-only)
 - `bash screensaver/build-local.sh`
@@ -19,19 +19,27 @@ Manual Build via Docker
 
 Install
 - `adb install -r dist/screensaver-backlight-helper.apk`
-- On first run the app will request root (Magisk/SuperSU). Grant it.
+- On first run the service requests root (Magisk/SuperSU). Grant it so it can touch the configured node.
 
 Fully Kiosk Configuration
-- Do NOT use Device Admin "screen off" in Fully (it forces sleep).
-- Settings → Screensaver → Start Screensaver after Idle Timeout = ON
-- Screensaver Action = Start Other App
-- Pick: Backlight Off Helper (OffActivity)
-- Any touch exits the helper and Fully regains focus.
+- Enable Fully’s local web server / REST API and set a remote admin password.
+- Turn on Fully’s internal screensaver (black overlay) with your desired idle timeout.
+- Leave Device Admin “screen off” disabled so the panel never enters deep sleep.
+
+Service Configuration
+- Launch the **Fully Display Sync** app from the launcher. Enter the same remote admin password; it is stored encrypted in device-protected storage so the service can run before the device is unlocked.
+- Use the **Clear** button in the app to remove the stored password and keep the display forced on, if needed.
 
 Behavior
-- On start: tries to write `4` or `1` to `/sys/class/backlight/*/bl_power`, falling back to `brightness=0` if needed. Also supports framebuffer blank `/sys/class/graphics/fb0/blank`.
-- While active: reactively monitors display state (DisplayManager + ACTION_SCREEN_ON) and re-applies backlight-off if the system turns the screen on without user touch. Lightweight throttling prevents spamming `su`.
-- On exit: restores `bl_power=0` or previous `brightness` value.
+- Polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 750 ms and parses the HTML for the **Active fragment** and **Screen status** rows.
+- Treats any fragment containing `screensaver` (case-insensitive) as Fully’s overlay being active.
+- Writes `0` or `1` to `/sys/class/graphics/fb0/blank` (configurable via `DISPLAY_STATE_PATH`) to turn the LCD on/off. Falls back to `su` if direct writes fail.
+- Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or package updates.
+- Forces the LCD on when the REST endpoint fails or the service shuts down.
+
+Tunable constants
+- `BASE_URL`, `POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, and the fragment hint string are defined in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
+- Adjust these constants before building if your platform uses different endpoints or backlight controls.
 
 Build Details
 - Toolchain inside Docker: Android SDK Platform 27, Build-Tools 27.0.3 (AGP 7.4.2), Java 17.

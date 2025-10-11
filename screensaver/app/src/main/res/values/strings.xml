@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fully Display Sync</string>
+    <string name="password_intro">Enter the Fully Remote Admin password. The value is stored encrypted and used to monitor the screensaver state via the local REST API.</string>
+    <string name="password_hint">Remote admin password</string>
+    <string name="password_show">Show password</string>
+    <string name="password_save">Save</string>
+    <string name="password_clear">Clear</string>
+    <string name="status_password_saved">Password saved.</string>
+    <string name="status_password_cleared">Password cleared.</string>
+    <string name="toast_password_saved">Password saved</string>
+    <string name="toast_password_cleared">Password cleared</string>
+</resources>

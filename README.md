@@ -119,9 +119,9 @@ adb reboot
 
 Keep the backup `services.jar.bak` so you can revert if needed.
 
-## Backlight Off Helper
+## Fully Display Sync Service (REST)
 
-The Backlight Off Helper is a minimal Android app invoked by Fully Kiosk when the screensaver starts.
+Fully Display Sync is a persistent Android foreground service that mirrors Fully Kiosk Browser’s internal screensaver state to the system backlight while keeping the panel awake.
 
 ### Build
 
@@ -137,19 +137,32 @@ The Docker-based build script (`screensaver/build-local.sh`) drops the APK and c
 adb install -r dist/screensaver-backlight-helper.apk
 ```
 
-On first launch the helper requests root access (Magisk/SuperSU). Grant it so it can toggle the backlight.
+Grant root access on first launch so the service can touch the target sysfs node when required.
 
 ### Configure Fully Kiosk
 
-- Do **not** enable Fully's built-in Device Admin screen-off option (it forces the panel to sleep).
-- Fully → Settings → Screensaver → Start Screensaver after Idle Timeout = `ON`.
-- Screensaver Action = `Start Other App`.
-- Pick **Backlight Off Helper (OffActivity)**.
-- Any user interaction exits the helper and returns to Fully.
+- Set a **Remote Admin Password** in Fully and enable its **Web Server** (local access, port `2323` by default).
+- Turn on Fully’s internal **Screensaver** (black overlay) with the desired idle timeout.
+- Keep Fully’s Device Admin “screen off” option disabled so the panel never enters deep sleep.
 
-### How it works
+### Configure the service
 
-While active the helper writes to `/sys/class/backlight/*/bl_power` (falling back to brightness or `/sys/class/graphics/fb0/blank`) to force the panel dark. It monitors the display state and reapplies the backlight-off command if the system tries to wake the display without input. When closed, it restores the previous brightness/backlight state.
+- Launch the **Fully Display Sync** app (it is a tiny configuration UI) and enter the same remote admin password. The value is stored with `EncryptedSharedPreferences` in device-protected storage so it is available before user unlock.
+- Optional: clear the password from the UI if you want to temporarily disable REST access monitoring.
+
+### Tunable constants
+
+- `BASE_URL`, `POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, and the screensaver fragment hint live in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
+- By default the service writes `0`/`1` to `/sys/class/graphics/fb0/blank`. Adjust the path or values if your build watches a different file.
+
+### Runtime behaviour
+
+- Polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML response for **Active fragment** + **Screen status** rows.
+- Treats any fragment containing `screensaver` (case-insensitive) as Fully’s internal screensaver overlay being active.
+- When the screensaver is active it writes the “display off” value to the configured file; otherwise it writes the “display on” value.
+- Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or APK updates.
+- On REST errors or JSON parse failures it forces the display **on** and keeps polling until Fully responds again.
+- Ensures the display is turned **on** if the service is stopped.
 
 ## Verification
 
@@ -169,7 +182,7 @@ While active the helper writes to `/sys/class/backlight/*/bl_power` (falling bac
 - **`Jar not found`**: double-check the pull path and ensure `services.jar` exists in the working directory before running the patch.
 - **`vdexExtractor` errors**: supply the correct `VDEX` file or directory; the script automatically handles common naming but requires at least one `.vdex` file.
 - **`qemu-x86_64: Could not open '/lib64/ld-linux-x86-64.so.2'`**: run the provided build script (it installs the necessary binfmt entry) or manually install the amd64 binfmt handler: `docker run --privileged --rm tonistiigi/binfmt --install amd64`.
-- **Backlight stays on**: ensure root access was granted to the Backlight Off Helper and that another app is not immediately waking the display.
+- **Display stays on**: verify the Fully REST API responds, confirm the stored password matches Fully’s remote admin password, and ensure the service has root access to write the target node.
 
 ## License
 
