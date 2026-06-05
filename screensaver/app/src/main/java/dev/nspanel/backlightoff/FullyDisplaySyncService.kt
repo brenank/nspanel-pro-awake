@@ -18,6 +18,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -62,13 +64,28 @@ class FullyDisplaySyncService : Service() {
                 ensureDisplayOn()
             } finally {
                 if (pollingStarted) {
-                    workerHandler.postDelayed(this, POLL_INTERVAL_MS)
+                    workerHandler.postDelayed(this, currentPollIntervalMs())
                 }
             }
         }
     }
 
     private fun pollOnce() {
+        if (!isWithinActiveWindow()) {
+            if (lastReportedActiveWindow != false) {
+                Log.i(TAG, "Night sync window inactive; keeping display ON")
+                lastReportedActiveWindow = false
+                lastReportedScreensaverState = null
+            }
+            applyDisplayState(displayOn = true)
+            return
+        }
+
+        if (lastReportedActiveWindow != true) {
+            Log.i(TAG, "Night sync window active; monitoring Fully screensaver state")
+            lastReportedActiveWindow = true
+        }
+
         val password = PasswordStore.getPassword(applicationContext)
         if (password.isNullOrBlank()) {
             if (!missingPasswordLogged) {
@@ -100,6 +117,22 @@ class FullyDisplaySyncService : Service() {
         }
 
         applyDisplayState(shouldDisplayBeOn)
+    }
+
+    private fun currentPollIntervalMs(): Long {
+        return if (isWithinActiveWindow()) POLL_INTERVAL_MS else INACTIVE_POLL_INTERVAL_MS
+    }
+
+    private fun isWithinActiveWindow(): Boolean {
+        val now = LocalTime.now(DISPLAY_SYNC_ZONE)
+        val start = LocalTime.of(ACTIVE_START_HOUR, 0)
+        val end = LocalTime.of(ACTIVE_END_HOUR, 0)
+
+        return if (start.isBefore(end)) {
+            !now.isBefore(start) && now.isBefore(end)
+        } else {
+            !now.isBefore(start) || now.isBefore(end)
+        }
     }
 
     private fun fetchFullyState(password: String): FullyState? {
@@ -270,7 +303,11 @@ class FullyDisplaySyncService : Service() {
         private const val SCREEN_STATUS_LABEL = "Screen status"
 
         private const val POLL_INTERVAL_MS = 500L
+        private const val INACTIVE_POLL_INTERVAL_MS = 60_000L
         private const val HTTP_TIMEOUT_MS = 1500
+        private const val ACTIVE_START_HOUR = 21
+        private const val ACTIVE_END_HOUR = 7
+        private val DISPLAY_SYNC_ZONE: ZoneId = ZoneId.of("America/Los_Angeles")
 
         private const val NOTIFICATION_ID = 7
         private const val NOTIFICATION_CHANNEL_ID = "fully-display-sync"
@@ -284,5 +321,6 @@ class FullyDisplaySyncService : Service() {
     private var pollingStarted = false
     private var lastAppliedDisplayOn: Boolean? = null
     private var lastReportedScreensaverState: Boolean? = null
+    private var lastReportedActiveWindow: Boolean? = null
     private var missingPasswordLogged = false
 }

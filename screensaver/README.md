@@ -31,14 +31,15 @@ Service Configuration
 - Use the **Clear** button in the app to remove the stored password and keep the display forced on, if needed.
 
 Behavior
-- Polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 750 ms and parses the HTML for the **Active fragment** and **Screen status** rows.
+- From 9pm to 7am `America/Los_Angeles` time, polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML for the **Active fragment** and **Screen status** rows.
+- Outside that night window, skips Fully REST polling, keeps the display on, and rechecks the schedule roughly every 60 seconds.
 - Treats any fragment containing `screensaver` (case-insensitive) as Fully’s overlay being active.
 - Writes `0` or `1` to `/sys/class/graphics/fb0/blank` (configurable via `DISPLAY_STATE_PATH`) to turn the LCD on/off. Falls back to `su` if direct writes fail.
 - Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or package updates.
 - Forces the LCD on when the REST endpoint fails or the service shuts down.
 
 Tunable constants
-- `BASE_URL`, `POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, and the fragment hint string are defined in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
+- `BASE_URL`, `POLL_INTERVAL_MS`, `INACTIVE_POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, the active night window, and the fragment hint string are defined in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
 - Adjust these constants before building if your platform uses different endpoints or backlight controls.
 
 Build Details

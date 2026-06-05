@@ -152,12 +152,13 @@ Grant root access on first launch so the service can touch the target sysfs node
 
 ### Tunable constants
 
-- `BASE_URL`, `POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, and the screensaver fragment hint live in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
+- `BASE_URL`, `POLL_INTERVAL_MS`, `INACTIVE_POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, the active night window, and the screensaver fragment hint live in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
 - By default the service writes `0`/`1` to `/sys/class/graphics/fb0/blank`. Adjust the path or values if your build watches a different file.
 
 ### Runtime behaviour
 
-- Polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML response for **Active fragment** + **Screen status** rows.
+- From 9pm to 7am `America/Los_Angeles` time, polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML response for **Active fragment** + **Screen status** rows.
+- Outside that night window, skips Fully REST polling, keeps the display **on**, and rechecks the schedule roughly every 60 seconds.
 - Treats any fragment containing `screensaver` (case-insensitive) as Fully’s internal screensaver overlay being active.
 - When the screensaver is active it writes the “display off” value to the configured file; otherwise it writes the “display on” value.
 - Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or APK updates.
