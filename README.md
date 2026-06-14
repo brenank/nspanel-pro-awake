@@ -129,7 +129,7 @@ NSPanel Wake Controller is a persistent Android foreground service that dims or 
 make wake-controller
 ```
 
-The Docker-based build script (`screensaver/build-local.sh`) drops the APK and checksum in `dist/` and never touches host SDKs.
+The Docker-based build script (`wake-controller/build-local.sh`) drops the APK and checksum in `dist/` and never touches host SDKs.
 
 ### Install
 
@@ -153,7 +153,7 @@ Grant root access on first launch so the service can read input events and contr
 
 ### Tunable constants
 
-- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` live in `screensaver/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
+- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` live in `wake-controller/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
 - By default the service writes `0`/`1` to `/sys/class/graphics/fb0/blank`, dims with `settings put system screen_brightness 8`, and restores automatic brightness with `settings put system screen_brightness_mode 1`.
 
 ### Runtime behaviour
@@ -175,7 +175,7 @@ Grant root access on first launch so the service can read input events and contr
 ## Development Notes
 
 - `make patch` builds the Docker image (`nspanel-patcher`) on first run and executes `scripts/patch-services-docker.sh`.
-- `make wake-controller` runs `screensaver/build-local.sh`, which builds the wake controller APK inside Docker with the required Android SDK/NDK tooling. `make screensaver` remains as a compatibility alias.
+- `make wake-controller` runs `wake-controller/build-local.sh`, which builds the wake controller APK inside Docker with the required Android SDK/NDK tooling.
 - Advanced users can run `./patcher/nspanel-patcher.sh prep` to extract smali, hand-edit the code in `out/smali*`, then run `./patcher/nspanel-patcher.sh build` to rebuild without Docker.
 - `make clean` removes build artifacts (`out/`, `dist/`, pulled jars, and logs).
 

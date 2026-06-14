@@ -7,13 +7,13 @@ Overview
 - App label: `NSPanel Wake Controller`
 
 Quick Build (recommended, Docker-only)
-- `bash screensaver/build-local.sh`
+- `bash wake-controller/build-local.sh`
 - Produces `dist/nspanel-wake-controller.apk` and `dist/nspanel-wake-controller.apk.sha256`.
 - Keeps the host clean. Requires Docker; no brew or host SDKs needed. The script ensures binfmt for amd64 and builds everything inside the container.
 
 Manual Build via Docker
 - Build image + APK:
-  - `docker build -t wake-controller-builder screensaver`
+  - `docker build -t wake-controller-builder wake-controller`
 - Extract APK into `dist/`:
   - `mkdir -p dist`
   - `cid=$(docker create wake-controller-builder)`
@@ -45,7 +45,7 @@ Behavior
 - Forces the LCD on and restores automatic brightness when the service shuts down.
 
 Tunable constants
-- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` are defined in `screensaver/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
+- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` are defined in `wake-controller/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
 - Adjust these constants before building if your platform uses different brightness behavior or backlight controls.
 
 Build Details
@@ -56,7 +56,7 @@ Apple Silicon (M1/M2)
 - If you use the script above, it will install binfmt for amd64 in Docker’s VM automatically (privileged, one-time).
 - Manual equivalent, if preferred:
   - `docker run --privileged --rm tonistiigi/binfmt --install amd64`
-  - `docker build -t wake-controller-builder screensaver`
+  - `docker build -t wake-controller-builder wake-controller`
   - `cid=$(docker create wake-controller-builder)`
   - `docker cp "$cid":/out/nspanel-wake-controller.apk dist/nspanel-wake-controller.apk`
   - `docker rm -f "$cid"`

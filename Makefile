@@ -9,7 +9,7 @@ JAR ?= services.jar
 VDEX ?= vdex
 OUT ?= out
 
-.PHONY: all patch wake-controller screensaver clean patcher-image wake-controller-image screensaver-image
+.PHONY: all patch wake-controller clean patcher-image wake-controller-image
 
 all: patch
 
@@ -19,9 +19,7 @@ patcher-image:
 
 wake-controller-image:
 	@echo "[i] Building $(WAKE_CONTROLLER_IMAGE) image"
-	docker build -t $(WAKE_CONTROLLER_IMAGE) screensaver
-
-screensaver-image: wake-controller-image
+	docker build -t $(WAKE_CONTROLLER_IMAGE) wake-controller
 
 # Full framework patch (prep -> patch -> build) inside Docker
 patch: patcher-image
@@ -30,9 +28,7 @@ patch: patcher-image
 
 # Build the wake controller APK via the provided local script
 wake-controller:
-	bash screensaver/build-local.sh
-
-screensaver: wake-controller
+	bash wake-controller/build-local.sh
 
 clean:
 	rm -rf out out_vdex vdex dist out_orig 2>/dev/null || true
