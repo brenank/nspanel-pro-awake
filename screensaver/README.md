@@ -13,10 +13,10 @@ Quick Build (recommended, Docker-only)
 
 Manual Build via Docker
 - Build image + APK:
-  - `docker build -t screensaver-builder screensaver`
+  - `docker build -t wake-controller-builder screensaver`
 - Extract APK into `dist/`:
   - `mkdir -p dist`
-  - `cid=$(docker create screensaver-builder)`
+  - `cid=$(docker create wake-controller-builder)`
   - `docker cp "$cid":/out/nspanel-wake-controller.apk dist/nspanel-wake-controller.apk`
   - `docker rm -f "$cid"`
 
@@ -46,7 +46,7 @@ Behavior
 
 Tunable constants
 - Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` are defined in `screensaver/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
-- Adjust these constants before building if your platform uses different endpoints, brightness behavior, or backlight controls.
+- Adjust these constants before building if your platform uses different brightness behavior or backlight controls.
 
 Build Details
 - Toolchain inside Docker: Android SDK Platform 27, Build-Tools 27.0.3 (AGP 7.4.2), Java 17.
@@ -56,8 +56,8 @@ Apple Silicon (M1/M2)
 - If you use the script above, it will install binfmt for amd64 in Docker’s VM automatically (privileged, one-time).
 - Manual equivalent, if preferred:
   - `docker run --privileged --rm tonistiigi/binfmt --install amd64`
-  - `docker build -t screensaver-builder screensaver`
-  - `cid=$(docker create screensaver-builder)`
+  - `docker build -t wake-controller-builder screensaver`
+  - `cid=$(docker create wake-controller-builder)`
   - `docker cp "$cid":/out/nspanel-wake-controller.apk dist/nspanel-wake-controller.apk`
   - `docker rm -f "$cid"`
 

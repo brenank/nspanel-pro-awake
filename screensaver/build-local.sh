@@ -8,7 +8,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 dist_dir="$root/dist"
-image_tag="screensaver-builder"
+image_tag="wake-controller-builder"
 
 echo "[i] Ensuring binfmt for amd64 is installed (requires Docker with privileged run)"
 docker run --privileged --rm tonistiigi/binfmt --install amd64 >/dev/null 2>&1 || true
