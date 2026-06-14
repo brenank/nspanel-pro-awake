@@ -51,6 +51,6 @@ COPY . /app
 RUN gradle wrapper --gradle-version 7.6.3 && \
     ./gradlew --no-daemon assembleRelease && \
     mkdir -p /out && \
-    cp app/build/outputs/apk/release/app-release.apk /out/screensaver-backlight-helper.apk
+    cp app/build/outputs/apk/release/app-release.apk /out/nspanel-wake-controller.apk
 
 CMD ["bash"]

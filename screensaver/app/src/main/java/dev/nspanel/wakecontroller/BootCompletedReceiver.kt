@@ -1,4 +1,4 @@
-package dev.nspanel.backlightoff
+package dev.nspanel.wakecontroller
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,8 +11,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         if (ACTION_START_SERVICE.contains(action)) {
-            Log.i(TAG, "Received $action; ensuring Fully Display Sync service is running")
-            val serviceIntent = Intent(context, FullyDisplaySyncService::class.java)
+            Log.i(TAG, "Received $action; ensuring NSPanel Wake Controller service is running")
+            val serviceIntent = Intent(context, WakeControllerService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)
             } else {
@@ -22,7 +22,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        private const val TAG = "FullyDisplaySyncBoot"
+        private const val TAG = "NSPanelWakeBoot"
         private val ACTION_START_SERVICE = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_LOCKED_BOOT_COMPLETED,

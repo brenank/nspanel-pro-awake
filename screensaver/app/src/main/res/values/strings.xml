@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fully Display Sync</string>
-    <string name="password_intro">Enter the Fully Remote Admin password. The value is stored encrypted and used to monitor the screensaver state via the local REST API.</string>
-    <string name="password_hint">Remote admin password</string>
-    <string name="password_show">Show password</string>
-    <string name="password_save">Save</string>
-    <string name="password_clear">Clear</string>
-    <string name="status_password_saved">Password saved.</string>
-    <string name="status_password_cleared">Password cleared.</string>
-    <string name="toast_password_saved">Password saved</string>
-    <string name="toast_password_cleared">Password cleared</string>
+    <string name="app_name">NSPanel Wake Controller</string>
+    <string name="setup_intro">Keeps Fully Kiosk on the dashboard while this helper dims during the day, blanks at night, and uses the first touch only to wake the panel.</string>
+    <string name="status_loading">Checking controller status...</string>
+    <string name="overlay_button">Grant overlay permission</string>
+    <string name="refresh_button">Refresh status</string>
+    <string name="test_controls">Test controls</string>
+    <string name="dim_button">Test daytime dim</string>
+    <string name="wake_button">Restore auto brightness</string>
+    <string name="blank_button">Test night blank</string>
+    <string name="unblank_button">Unblank display</string>
+    <string name="overlay_not_required">Overlay permission is already available on this Android version.</string>
 </resources>

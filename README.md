@@ -8,7 +8,7 @@ Keep a Sonoff NSPanel Pro awake while the LCD/backlight stays off so Fully Kiosk
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
 - [Framework Patch](#framework-patch)
-- [Backlight Off Helper](#backlight-off-helper)
+- [NSPanel Wake Controller](#nspanel-wake-controller)
 - [Verification](#verification)
 - [Development Notes](#development-notes)
 - [Troubleshooting](#troubleshooting)
@@ -19,7 +19,7 @@ Keep a Sonoff NSPanel Pro awake while the LCD/backlight stays off so Fully Kiosk
 This repository bundles two pieces that work together to keep the NSPanel Pro awake while the screen is dark:
 
 - **Android framework patch** (`services.jar`) that disables HAL autosuspend and allows `PARTIAL_WAKE_LOCK`s to function with the display off.
-- **Backlight Off Helper** Android app that blanks the LCD/backlight while leaving the device awake; it is designed to be launched from Fully Kiosk as a screensaver.
+- **NSPanel Wake Controller** Android app that owns idle dim/off behavior while Fully Kiosk remains on the dashboard page.
 
 Tested on Sonoff NSPanel Pro running the stock Android 8.1 build. Other Android 8.1 devices may work, but have not been validated.
 
@@ -57,13 +57,13 @@ Optional but recommended:
 
    The patched JAR is emitted to `out/services.jar.patched.jar`.
 
-3. **Optionally build the screensaver APK**
+3. **Optionally build the wake controller APK**
 
    ```bash
    make screensaver
    ```
 
-   The APK lands in `dist/screensaver-backlight-helper.apk`.
+   The APK lands in `dist/nspanel-wake-controller.apk`.
 
 4. **Smoke test before flashing** (details in [Framework Patch](#framework-patch)).
 
@@ -119,9 +119,9 @@ adb reboot
 
 Keep the backup `services.jar.bak` so you can revert if needed.
 
-## Fully Display Sync Service (REST)
+## NSPanel Wake Controller
 
-Fully Display Sync is a persistent Android foreground service that mirrors Fully Kiosk Browser’s internal screensaver state to the system backlight while keeping the panel awake.
+NSPanel Wake Controller is a persistent Android foreground service that dims or blanks the panel after inactivity while keeping Fully Kiosk on the dashboard page. It does not use Fully’s screensaver or REST API; touch is detected through rooted `getevent`, and a transparent overlay consumes the first tap while the panel is dimmed or blanked.
 
 ### Build
 
@@ -134,47 +134,48 @@ The Docker-based build script (`screensaver/build-local.sh`) drops the APK and c
 ### Install
 
 ```bash
-adb install -r dist/screensaver-backlight-helper.apk
+adb install -r dist/nspanel-wake-controller.apk
 ```
 
-Grant root access on first launch so the service can touch the target sysfs node when required.
+Grant root access on first launch so the service can read input events and control brightness/display state.
 
 ### Configure Fully Kiosk
 
-- Set a **Remote Admin Password** in Fully and enable its **Web Server** (local access, port `2323` by default).
-- Turn on Fully’s internal **Screensaver** (black overlay) with the desired idle timeout.
+- Disable Fully’s internal **Screensaver** so the dashboard page remains active and refreshed.
+- Keep Fully showing the dashboard page at all times.
 - Keep Fully’s Device Admin “screen off” option disabled so the panel never enters deep sleep.
 
 ### Configure the service
 
-- Launch the **Fully Display Sync** app (it is a tiny configuration UI) and enter the same remote admin password. The value is stored with `EncryptedSharedPreferences` in device-protected storage so it is available before user unlock.
-- Optional: clear the password from the UI if you want to temporarily disable REST access monitoring.
+- Launch **NSPanel Wake Controller** from the app drawer.
+- Grant overlay permission from the setup screen so the first touch while dimmed or blanked wakes only and does not press dashboard controls.
+- Use the setup tests to confirm root, touchscreen detection, brightness control, and framebuffer blank/unblank.
 
 ### Tunable constants
 
-- `BASE_URL`, `POLL_INTERVAL_MS`, `INACTIVE_POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, the active night window, and the screensaver fragment hint live in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
-- By default the service writes `0`/`1` to `/sys/class/graphics/fb0/blank`. Adjust the path or values if your build watches a different file.
+- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` live in `screensaver/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
+- By default the service writes `0`/`1` to `/sys/class/graphics/fb0/blank`, dims with `settings put system screen_brightness 8`, and restores automatic brightness with `settings put system screen_brightness_mode 1`.
 
 ### Runtime behaviour
 
-- From 9pm to 7am `America/Los_Angeles` time, polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML response for **Active fragment** + **Screen status** rows.
-- Outside that night window, skips Fully REST polling, keeps the display **on**, and rechecks the schedule roughly every 60 seconds.
-- Treats any fragment containing `screensaver` (case-insensitive) as Fully’s internal screensaver overlay being active.
-- When the screensaver is active it writes the “display off” value to the configured file; otherwise it writes the “display on” value.
+- From 7am to 9pm `America/Los_Angeles` time, dims after 60 seconds of no touch input.
+- From 9pm to 7am, blanks the framebuffer after 30 seconds of no touch input.
+- While dimmed or blanked, a transparent overlay consumes the first tap, wakes the panel, restores automatic brightness, and then removes itself so the next tap reaches Fully.
+- Touch input is detected with rooted `getevent` monitoring of touchscreen devices.
 - Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or APK updates.
-- On REST errors or JSON parse failures it forces the display **on** and keeps polling until Fully responds again.
-- Ensures the display is turned **on** if the service is stopped.
+- Ensures the display is turned **on** and automatic brightness is restored if the service is stopped.
 
 ## Verification
 
 - Confirm the device stays awake: `adb shell dumpsys power | grep -i wakefulness` should report `Awake`.
-- Ensure wake locks are functional: run your Fully Kiosk dashboard or automation for several minutes and check that the app stays responsive.
+- Ensure the dashboard remains live: keep a visible timestamp or frequently changing tile on the page, let the controller dim or blank, then wake it and confirm the timestamp advanced.
+- Confirm first-tap behavior: while dimmed or blanked, the first tap should wake only; the second tap should interact with Fully.
 - Validate persistence: reboot after flashing the patched JAR and re-run the checks above.
 
 ## Development Notes
 
 - `make patch` builds the Docker image (`nspanel-patcher`) on first run and executes `scripts/patch-services-docker.sh`.
-- `make screensaver` runs `screensaver/build-local.sh`, which builds the APK inside Docker with the required Android SDK/NDK tooling.
+- `make screensaver` runs `screensaver/build-local.sh`, which builds the wake controller APK inside Docker with the required Android SDK/NDK tooling.
 - Advanced users can run `./patcher/nspanel-patcher.sh prep` to extract smali, hand-edit the code in `out/smali*`, then run `./patcher/nspanel-patcher.sh build` to rebuild without Docker.
 - `make clean` removes build artifacts (`out/`, `dist/`, pulled jars, and logs).
 
@@ -183,7 +184,9 @@ Grant root access on first launch so the service can touch the target sysfs node
 - **`Jar not found`**: double-check the pull path and ensure `services.jar` exists in the working directory before running the patch.
 - **`vdexExtractor` errors**: supply the correct `VDEX` file or directory; the script automatically handles common naming but requires at least one `.vdex` file.
 - **`qemu-x86_64: Could not open '/lib64/ld-linux-x86-64.so.2'`**: run the provided build script (it installs the necessary binfmt entry) or manually install the amd64 binfmt handler: `docker run --privileged --rm tonistiigi/binfmt --install amd64`.
-- **Display stays on**: verify the Fully REST API responds, confirm the stored password matches Fully’s remote admin password, and ensure the service has root access to write the target node.
+- **Display stays on**: open the setup screen and verify root access, touch input detection, and the brightness/blank tests.
+- **First tap reaches Fully**: grant overlay permission to **NSPanel Wake Controller** and confirm the service is running.
+- **Touch does not wake from blank**: use the setup screen to verify touchscreen detection; if no device is found, run `adb shell su -c 'getevent -pl'` and confirm the panel exposes multitouch input events.
 
 ## License
 

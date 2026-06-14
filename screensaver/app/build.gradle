@@ -3,10 +3,10 @@ apply plugin: 'kotlin-android'
 
 android {
     compileSdkVersion 27
-    namespace "dev.nspanel.backlightoff"
+    namespace "dev.nspanel.wakecontroller"
 
     defaultConfig {
-        applicationId "dev.nspanel.backlightoff"
+        applicationId "dev.nspanel.wakecontroller"
         minSdkVersion 26
         targetSdkVersion 27
         versionCode 1

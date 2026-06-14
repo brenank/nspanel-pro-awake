@@ -26,7 +26,7 @@ patch: patcher-image
 	@echo "[i] Patching framework from $(JAR) (vdex: $(VDEX)) -> $(OUT)"
 	bash scripts/patch-services-docker.sh --image $(PATCHER_IMAGE) --jar $(JAR) --vdex $(VDEX) --out $(OUT)
 
-# Build the screensaver APK via the provided local script
+# Build the wake controller APK via the provided local script
 screensaver:
 	bash screensaver/build-local.sh
 
@@ -34,4 +34,3 @@ clean:
 	rm -rf out out_vdex vdex dist out_orig 2>/dev/null || true
 	rm -f services.jar services.jar.orig 2>/dev/null || true
 	rm -f logs.txt 2>/dev/null || true
-

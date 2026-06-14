@@ -1,11 +1,14 @@
-Fully Display Sync Service
+NSPanel Wake Controller
 
 Overview
-- Foreground service that keeps the NSPanel Pro display in sync with Fully Kiosk Browser’s internal screensaver while the device stays awake. It polls Fully’s REST API and mirrors the state to a sysfs node that your patched framework already watches.
+- Foreground service that keeps Fully Kiosk on the dashboard while this helper owns idle dim/off behavior.
+- Detects touch with rooted `getevent`, uses a transparent overlay to consume the first wake tap, and controls brightness/display state through root commands.
+- Android package: `dev.nspanel.wakecontroller`
+- App label: `NSPanel Wake Controller`
 
 Quick Build (recommended, Docker-only)
 - `bash screensaver/build-local.sh`
-- Produces `dist/screensaver-backlight-helper.apk` and `dist/screensaver-backlight-helper.apk.sha256`.
+- Produces `dist/nspanel-wake-controller.apk` and `dist/nspanel-wake-controller.apk.sha256`.
 - Keeps the host clean. Requires Docker; no brew or host SDKs needed. The script ensures binfmt for amd64 and builds everything inside the container.
 
 Manual Build via Docker
@@ -14,33 +17,36 @@ Manual Build via Docker
 - Extract APK into `dist/`:
   - `mkdir -p dist`
   - `cid=$(docker create screensaver-builder)`
-  - `docker cp "$cid":/out/screensaver-backlight-helper.apk dist/screensaver-backlight-helper.apk`
+  - `docker cp "$cid":/out/nspanel-wake-controller.apk dist/nspanel-wake-controller.apk`
   - `docker rm -f "$cid"`
 
 Install
-- `adb install -r dist/screensaver-backlight-helper.apk`
-- On first run the service requests root (Magisk/SuperSU). Grant it so it can touch the configured node.
+- `adb install -r dist/nspanel-wake-controller.apk`
+- This package installs alongside the old `dev.nspanel.backlightoff` helper. Uninstall or disable the old helper when switching to this controller.
+- On first launch, grant root access and overlay permission from the setup screen.
 
 Fully Kiosk Configuration
-- Enable Fully’s local web server / REST API and set a remote admin password.
-- Turn on Fully’s internal screensaver (black overlay) with your desired idle timeout.
+- Disable Fully’s internal screensaver.
+- Leave Fully showing the dashboard page at all times.
 - Leave Device Admin “screen off” disabled so the panel never enters deep sleep.
 
 Service Configuration
-- Launch the **Fully Display Sync** app from the launcher. Enter the same remote admin password; it is stored encrypted in device-protected storage so the service can run before the device is unlocked.
-- Use the **Clear** button in the app to remove the stored password and keep the display forced on, if needed.
+- Launch **NSPanel Wake Controller** from the launcher.
+- Tap **Grant overlay permission** and allow drawing over other apps.
+- Use **Refresh status** to verify root access and touchscreen detection.
+- Use the test buttons to verify daytime dim, auto brightness restore, night blank, and display unblank.
 
 Behavior
-- From 9pm to 7am `America/Los_Angeles` time, polls `http://127.0.0.1:2323/?cmd=getDeviceInfo&password=...` roughly every 500 ms and parses the HTML for the **Active fragment** and **Screen status** rows.
-- Outside that night window, skips Fully REST polling, keeps the display on, and rechecks the schedule roughly every 60 seconds.
-- Treats any fragment containing `screensaver` (case-insensitive) as Fully’s overlay being active.
-- Writes `0` or `1` to `/sys/class/graphics/fb0/blank` (configurable via `DISPLAY_STATE_PATH`) to turn the LCD on/off. Falls back to `su` if direct writes fail.
+- From 7am to 9pm `America/Los_Angeles` time, dims after 60 seconds of no touch input.
+- From 9pm to 7am, blanks `/sys/class/graphics/fb0/blank` after 30 seconds of no touch input.
+- While dimmed or blanked, a transparent overlay consumes the first tap, wakes the panel, restores automatic brightness, and removes itself.
+- Once awake, the overlay is gone and the next tap reaches Fully Kiosk normally.
 - Runs as a sticky foreground service with a low-importance notification and auto-starts after boot or package updates.
-- Forces the LCD on when the REST endpoint fails or the service shuts down.
+- Forces the LCD on and restores automatic brightness when the service shuts down.
 
 Tunable constants
-- `BASE_URL`, `POLL_INTERVAL_MS`, `INACTIVE_POLL_INTERVAL_MS`, `DISPLAY_STATE_PATH`, the active night window, and the fragment hint string are defined in `screensaver/app/src/main/java/dev/nspanel/backlightoff/FullyDisplaySyncService.kt`.
-- Adjust these constants before building if your platform uses different endpoints or backlight controls.
+- Idle timeouts, brightness values, the night window, and `DISPLAY_STATE_PATH` are defined in `screensaver/app/src/main/java/dev/nspanel/wakecontroller/WakeControllerService.kt`.
+- Adjust these constants before building if your platform uses different endpoints, brightness behavior, or backlight controls.
 
 Build Details
 - Toolchain inside Docker: Android SDK Platform 27, Build-Tools 27.0.3 (AGP 7.4.2), Java 17.
@@ -52,9 +58,11 @@ Apple Silicon (M1/M2)
   - `docker run --privileged --rm tonistiigi/binfmt --install amd64`
   - `docker build -t screensaver-builder screensaver`
   - `cid=$(docker create screensaver-builder)`
-  - `docker cp "$cid":/out/screensaver-backlight-helper.apk dist/screensaver-backlight-helper.apk`
+  - `docker cp "$cid":/out/nspanel-wake-controller.apk dist/nspanel-wake-controller.apk`
   - `docker rm -f "$cid"`
 
 Troubleshooting
 - If you see `qemu-x86_64: Could not open '/lib64/ld-linux-x86-64.so.2'`: ensure binfmt is installed (script handles this) and use the updated Dockerfile in this repo which provides amd64 runtime libs inside the container.
+- If the first tap reaches Fully while dimmed or blanked: grant overlay permission and confirm the foreground service is running.
+- If touch does not wake the panel: use **Refresh status** or `adb shell su -c 'getevent -pl'` to confirm the touchscreen exposes multitouch events.
 - `docker buildx` is not required; the legacy builder works fine for this project.
